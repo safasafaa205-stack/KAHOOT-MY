@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة المبدع الذكي - أ. صفاء المصري</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #27ae60; --danger: #e74c3c; --gold: #f1c40f; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #ecf0f1; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); width: 100%; max-width: 700px; text-align: center; position: relative; overflow: hidden; }
+        
+        /* واجهة الدخول */
+        .input-group { margin: 15px 0; text-align: right; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: var(--primary); }
+        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 1rem; box-sizing: border-box; transition: 0.3s; }
+        input:focus { border-color: var(--accent); outline: none; }
+
+        /* الأزرار */
+        .btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; margin: 5px; }
+        .btn-start { background: var(--success); color: white; width: 100%; justify-content: center; }
+        .btn-print { background: var(--primary); color: white; }
+        .btn-reset { background: #95a5a6; color: white; }
+        .btn-magic { background: #8e44ad; color: white; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* اللعبة */
+        .question-card { background: #f8f9fa; padding: 20px; border-radius: 15px; margin: 20px 0; border-right: 5px solid var(--accent); }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .opt-btn { background: white; border: 2px solid #eee; padding: 15px; border-radius: 10px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .opt-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+        /* سجل النتائج */
+        .log-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        .log-table th { background: #f2f2f2; padding: 12px; border: 1px solid #ddd; }
+        .log-table td { padding: 10px; border: 1px solid #ddd; font-size: 0.9rem; }
+        .status-success { color: var(--success); font-weight: bold; }
+        .status-fail { color: var(--danger); font-weight: bold; }
+
+        /* التوثيق */
+        .footer-brand { margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; color: var(--primary); }
+        .badge-gold { background: var(--gold); color: #000; padding: 10px 20px; border-radius: 50px; display: inline-block; margin: 15px 0; font-weight: bold; box-shadow: 0 4px 10px rgba(241, 196, 15, 0.3); }
+
+        .hidden { display: none; }
+        
+        /* تنسيق الطباعة */
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; width: 100%; max-width: 100%; border: none; }
+            .btn, .btn-reset, .btn-magic { display: none !important; }
+            .footer-brand { border-top: 2px solid #000; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div class="container" id="login-screen">
+    <h2 style="color: var(--primary);">رحلة المبدع الصغير 🚀</h2>
+    <p>أهلاً بك في فضاء الإبداع والتميّز</p>
+    
+    <div class="input-group">
+        <label>اسم الطالب/ة:</label>
+        <input type="text" id="stdName" placeholder="مثلاً: أحمد محمد علي">
+    </div>
+    <div class="input-group">
+        <label>الصف والشعبة:</label>
+        <input type="text" id="stdClass" placeholder="مثلاً: الخامس - أ">
+    </div>
+    
+    <button class="btn btn-start" onclick="initGame()">دخول المنصة</button>
+
+    <div class="footer-brand">
+        <small>تحت إشراف أخصائية الموهبة والإبداع</small><br>
+        <strong>الأستاذة صفاء المصري</strong>
+    </div>
+</div>
+
+<!-- شاشة الأسئلة -->
+<div class="container hidden" id="game-screen">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span id="progress-text" style="font-weight: bold; color: var(--accent);">السؤال 1</span>
+        <button class="btn btn-magic" onclick="magicReset()">✨ الممحاة السحرية</button>
+    </div>
+    <div class="question-card">
+        <h3 id="question-text">تحميل السؤال...</h3>
+    </div>
+    <div class="options-grid" id="options-box"></div>
+</div>
+
+<!-- شاشة النتائج والتقرير -->
+<div class="container hidden" id="result-screen">
+    <div id="print-area">
+        <h2 style="color: var(--primary); margin-bottom: 5px;">تقرير الأداء المعرفي</h2>
+        <p id="date-display" style="font-size: 0.8rem; color: #666;"></p>
+        
+        <div id="badge-area"></div>
+        
+        <div style="text-align: right; background: #f9f9f9; padding: 15px; border-radius: 10px; margin: 15px 0; border: 1px solid #eee;">
+            <p><strong>اسم المبدع/ة:</strong> <span id="resName"></span></p>
+            <p><strong>الصف:</strong> <span id="resClass"></span></p>
+            <p><strong>النتيجة النهائية:</strong> <span id="resScore"></span></p>
+        </div>
+
+        <table class="log-table">
+            <thead>
+                <tr>
+                    <th>المجال/السؤال</th>
+                    <th>الإجابة المختارة</th>
+                    <th>النتيجة</th>
+                </tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+        </table>
+
+        <div class="footer-brand">
+            <p>اعتماد وتوثيق التقرير:</p>
+            <strong style="font-size: 1.2rem;">أ. صفاء المصري</strong><br>
+            <span>أخصائية موهبة وإبداع</span><br>
+            <small><i>"نصنع من الموهبة إنجازاً ومن الإبداع مستقبلاً"</i></small>
+        </div>
+    </div>
+
+    <div style="margin-top: 25px;">
+        <button class="btn btn-print" onclick="window.print()">🖨️ طباعة التقرير PDF</button>
+        <button class="btn btn-reset" onclick="location.reload()">🔄 إعادة المحاولة</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "ما هي القارة التي تسمى القارة السمراء؟", options: ["آسيا", "أفريقيا", "أوروبا", "أستراليا"], correct: "أفريقيا" },
+        { q: "أي مما يلي يعتبر من مهارات التفكير الإبداعي؟", options: ["التقليد", "الطلاقة", "الحفظ", "النقل"], correct: "الطلاقة" },
+        { q: "كم عدد ألوان قوس قزح؟", options: ["5", "6", "7", "8"], correct: "7" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let logs = [];
+    let student = { name: "", class: "" };
+
+    function initGame() {
+        const name = document.getElementById('stdName').value;
+        const sClass = document.getElementById('stdClass').value;
+        
+        if(!name || !sClass) {
+            alert("عزيزي المبدع، فضلاً أدخل اسمك وصفك أولاً");
+            return;
+        }
+
+        student = { name, class: sClass };
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if(currentIdx >= questions.length) {
+            finishGame();
+            return;
+        }
+
+        const q = questions[currentIdx];
+        document.getElementById('progress-text').innerText = `تحدي رقم (${currentIdx + 1} من ${questions.length})`;
+        document.getElementById('question-text').innerText = q.q;
+        
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(opt);
+            box.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(choice) {
+        const q = questions[currentIdx];
+        const isCorrect = (choice === q.correct);
+        if(isCorrect) score++;
+
+        logs.push({ question: q.q, answer: choice, status: isCorrect });
+        currentIdx++;
+        renderQuestion();
+    }
+
+    function finishGame() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        document.getElementById('resName').innerText = student.name;
+        document.getElementById('resClass').innerText = student.class;
+        document.getElementById('resScore').innerText = `${score} من أصل ${questions.length}`;
+        document.getElementById('date-display').innerText = "تاريخ التقرير: " + new Date().toLocaleDateString('ar-EG');
+
+        if(score === questions.length) {
+            document.getElementById('badge-area').innerHTML = '<div class="badge-gold">⭐ وسام التميز الفائق ⭐</div>';
+        }
+
+        const tbody = document.getElementById('log-body');
+        logs.forEach(item => {
+            tbody.innerHTML += `
+                <tr>
+                    <td style="text-align:right">${item.question}</td>
+                    <td>${item.answer}</td>
+                    <td class="${item.status ? 'status-success' : 'status-fail'}">${item.status ? 'مبدع (صحيحة)' : 'تحتاج محاولة (خطأ)'}</td>
+                </tr>`;
+        });
+    }
+
+    // وظيفة الممحاة السحرية
+    function magicReset() {
+        if(confirm("هل تريد استخدام الممحاة السحرية لمسح كل شيء والبدء من جديد؟")) {
+            const container = document.querySelector('.container:not(.hidden)');
+            container.style.transition = "0.5s";
+            container.style.opacity = "0";
+            container.style.transform = "scale(0.8)";
+            setTimeout(() => {
+                location.reload();
+            }, 500);
+        }
+    }
+</script>
+
+</body>
+</html>
